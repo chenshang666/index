@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心情小测试（纯娱乐）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 40px 30px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    text-align: center;
+  }
+  h1 { font-size: 24px; margin-bottom: 8px; color: #333; }
+  .subtitle { font-size: 13px; color: #999; margin-bottom: 30px; }
+  .question { font-size: 18px; margin-bottom: 24px; color: #444; min-height: 50px; }
+  .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+  .opt-btn {
+    padding: 14px;
+    border: 2px solid #eee;
+    border-radius: 12px;
+    background: #fafafa;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #555;
+  }
+  .opt-btn:hover { border-color: #764ba2; background: #f3edff; }
+  .opt-btn.selected { border-color: #764ba2; background: #764ba2; color: #fff; }
+  .progress { font-size: 12px; color: #aaa; margin-bottom: 20px; }
+  .result-emoji { font-size: 64px; margin-bottom: 16px; }
+  .result-text { font-size: 18px; color: #444; margin-bottom: 12px; line-height: 1.6; }
+  .result-sub { font-size: 13px; color: #999; margin-bottom: 24px; line-height: 1.6; }
+  .restart-btn {
+    padding: 14px 40px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .restart-btn:hover { opacity: 0.85; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <!-- 答题区 -->
+  <div id="quiz-area">
+    <h1>🌈 心情小测试</h1>
+    <p class="subtitle">纯娱乐，不是诊断，别当真哈</p>
+    <p class="progress" id="progress"></p>
+    <p class="question" id="question"></p>
+    <div class="options" id="options"></div>
+  </div>
+
+  <!-- 结果区 -->
+  <div id="result-area" class="hidden">
+    <div class="result-emoji" id="result-emoji"></div>
+    <p class="result-text" id="result-text"></p>
+    <p class="result-sub" id="result-sub"></p>
+    <button class="restart-btn" onclick="restart()">再测一次</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  "最近一周，你的睡眠怎么样？",
+  "对以前喜欢的事情，现在还有兴趣吗？",
+  "独处的时候，脑子里容易胡思乱想吗？",
+  "最近吃饭香不香？",
+  "觉得自己最近状态怎么样？",
+  "遇到小事会不会突然觉得好累？",
+  "最近有没有想找人聊聊的冲动？",
+  "照镜子的时候，对自己满意吗？"
+];
+
+const options = [
+  { text: "完全不会", score: 0 },
+  { text: "偶尔会", score: 1 },
+  { text: "经常这样", score: 2 },
+  { text: "几乎一直", score: 3 }
+];
+
+const results = [
+  { max: 4,  emoji: "🌞", text: "你最近状态不错诶！", sub: "继续保持，记得对自己好一点。偶尔emo也正常，谁还没个阴天呢。" },
+  { max: 10, emoji: "🌤️", text: "有点小疲惫，但问题不大", sub: "可能最近压力有点大，试试早点睡、出去走走，别硬扛。" },
+  { max: 16, emoji: "🌧️", text: "最近确实辛苦了", sub: "情绪有波动很正常，别一个人扛着。找朋友聊聊，或者干脆躺平一天也行。" },
+  { max: 24, emoji: "🫂", text: "抱抱你，最近真的不容易", sub: "这个测试不准，但你的感受是真的。如果持续难受，认真考虑找专业的人聊聊，不丢人的。" }
+];
+
+let current = 0;
+let score = 0;
+
+function render() {
+  document.getElementById("progress").textContent = `${current + 1} / ${questions.length}`;
+  document.getElementById("question").textContent = questions[current];
+
+  const optContainer = document.getElementById("options");
+  optContainer.innerHTML = "";
+  options.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.textContent = opt.text;
+    btn.onclick = () => select(i);
+    optContainer.appendChild(btn);
+  });
+}
+
+function select(idx) {
+  // 视觉反馈
+  document.querySelectorAll(".opt-btn").forEach((b, i) => {
+    b.classList.toggle("selected", i === idx);
+  });
+
+  // 延迟跳转，让用户看到选中状态
+  setTimeout(() => {
+    score += options[idx].score;
+    current++;
+    if (current < questions.length) {
+      render();
+    } else {
+      showResult();
+    }
+  }, 300);
+}
+
+function showResult() {
+  document.getElementById("quiz-area").classList.add("hidden");
+  document.getElementById("result-area").classList.remove("hidden");
+
+  const r = results.find(r => score <= r.max) || results[results.length - 1];
+  document.getElementById("result-emoji").textContent = r.emoji;
+  document.getElementById("result-text").textContent = r.text;
+  document.getElementById("result-sub").textContent = r.sub;
+}
+
+function restart() {
+  current = 0;
+  score = 0;
+  document.getElementById("result-area").classList.add("hidden");
+  document.getElementById("quiz-area").classList.remove("hidden");
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
